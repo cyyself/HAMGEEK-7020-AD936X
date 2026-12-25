@@ -28,21 +28,14 @@ A clean, reproducible, 100%-from-source firmware, FPGA, kernel, and Debian `armh
 
 ```text
 .
-├── hdl/                        # Submodule: analogdevicesinc/hdl (hdl_2026_r1, unmodified)
+├── hdl/                        # Submodule: analogdevicesinc/hdl (hdl_2026_r1)
 ├── linux/                      # Submodule: cyyself/linux (ADI_6.12.y, 6.12.123)
-├── u-boot/                     # Submodule: Xilinx/u-boot-xlnx (xlnx_rebase_v2026.01, unmodified)
-├── board/
-│   ├── hdl/pluto-7020/         # Out-of-tree Pluto-7020 Vivado project (system_bd.tcl, XDC, top)
-│   ├── dts/zynq-7020-sdr.dts   # Linux 6.12 board Device Tree (compiled with -@ overlay symbols)
-│   ├── u-boot/                 # U-Boot DTS, u-boot.its (single-board FIT), ps7_init_gpl.{c,h}
-│   └── boot/                   # U-Boot boot.cmd (fail-closed) and uEnv.txt
-├── build/                      # Out-of-tree build directories (linux/, u-boot/)
-├── rootfs/                     # Debian 13 (Trixie) armhf rootfs staging directory
-├── output/
-│   ├── boot/                   # FAT32 Partition 1 files (BOOT.BIN, u-boot.img, boot.scr, uImage, devicetree.dtb, system_top.bit, system.bit.bin)
-│   ├── system_top.xsa          # Vivado 2026.2 hardware handoff archive
-│   └── zynq7020-sdr-debian-trixie-6.12.img   # Ready-to-flash 1 GiB SD card image
-└── REVIEW_ASTRA.md             # Independent engineering review (gpt-6.3-astra)
+├── u-boot/                     # Submodule: Xilinx/u-boot-xlnx (xlnx_rebase_v2026.01)
+└── board/
+    ├── hdl/pluto-7020/         # Out-of-tree Pluto-7020 Vivado project (system_bd.tcl, XDC, top)
+    ├── dts/zynq-7020-sdr.dts   # Linux 6.12 board Device Tree (compiled with -@ overlay symbols)
+    ├── u-boot/                 # U-Boot DTS, u-boot.its (single-board FIT), ps7_init_gpl.{c,h}
+    └── boot/                   # U-Boot boot.cmd (fail-closed) and uEnv.txt
 ```
 
 ---
@@ -124,7 +117,7 @@ build/linux/scripts/dtc/dtc -@ -I dts -O dtb -o build/linux/devicetree.dtb build
 
 ## Hardware Notes & Known Caveats
 
-- **Bank 34/35 `VCCO` voltage**: The vendor schematic shows Bank 34/35 powered at 1.8 V, while both vendor XDCs constrain AD9361 pins as `LVDS_25`/`LVCMOS25`. Measure `VCCO34`/`VCCO35` on your physical PCB before modifying the I/O standard (see `CRITICAL-01` in [REVIEW_ASTRA.md](file:///mnt/data/7020-sdr-debian/REVIEW_ASTRA.md)).
+- **Bank 34/35 `VCCO` voltage**: The vendor schematic shows Bank 34/35 powered at 1.8 V, while both vendor XDCs constrain AD9361 pins as `LVDS_25`/`LVCMOS25`. Measure `VCCO34`/`VCCO35` on your physical PCB before modifying the I/O standard.
 - **`CTRL_IN2` pin**: Updated to `R14` per schematic Page 5 (Zynq GPIO `64` = EMIO `10`).
 - **2R2T FIR filters**: Inherited from Pluto Rev.C HDL, the optional 8× FIR decimator/interpolator is only on channel 0—keep it bypassed (default) for symmetric 2R2T streaming.
 - **AD9363 vs AD9361**: DTS uses `compatible = "adi,ad9361"` to unlock 70 MHz – 6 GHz / 56 MHz BW on AD9363 silicon; change to `"adi,ad9363a"` if strict in-spec limits (325 MHz – 3.8 GHz, 20 MHz BW) are desired.
