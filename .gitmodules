@@ -1,0 +1,12 @@
+[submodule "hdl"]
+	path = hdl
+	url = https://github.com/analogdevicesinc/hdl.git
+	branch = hdl_2026_r1
+[submodule "linux"]
+	path = linux
+	url = https://github.com/analogdevicesinc/linux.git
+	branch = 2026_R1
+[submodule "u-boot"]
+	path = u-boot
+	url = https://github.com/Xilinx/u-boot-xlnx.git
+	branch = xlnx_rebase_v2026.01

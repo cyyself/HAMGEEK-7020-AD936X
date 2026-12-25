@@ -1,0 +1,8 @@
+kernel_image=uImage
+devicetree_image=devicetree.dtb
+bitstream_image=system_top.bit
+kernel_load_address=0x2080000
+devicetree_load_address=0x2000000
+loadbit_addr=0x100000
+bootargs=console=ttyPS0,115200 earlycon root=/dev/mmcblk0p2 rw rootwait
+uenvcmd=echo Loading Vivado 2026.2 bitstream... && load mmc 0:1 ${loadbit_addr} ${bitstream_image} && fpga loadb 0 ${loadbit_addr} ${filesize} && echo Booting Debian 13 (Linux 6.12) from SD... && load mmc 0:1 ${kernel_load_address} ${kernel_image} && load mmc 0:1 ${devicetree_load_address} ${devicetree_image} && bootm ${kernel_load_address} - ${devicetree_load_address}

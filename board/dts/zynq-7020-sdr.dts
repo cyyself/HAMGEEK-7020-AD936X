@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Zynq-7020 AD9361 SDR (Pluto-based, 1GB DDR, Ethernet + USB, 2R2T LVDS)
+ */
+/dts-v1/;
+#include "zynq-pluto-sdr.dtsi"
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+
+/ {
+	model = "Zynq-7020 AD9361 SDR (Pluto-based)";
+
+	aliases {
+		ethernet0 = &gem0;
+		serial0 = &uart1;
+	};
+
+	memory {
+		device_type = "memory";
+		reg = <0x00000000 0x40000000>;
+	};
+
+	chosen {
+		bootargs = "console=ttyPS0,115200 earlycon root=/dev/mmcblk0p2 rootfstype=ext4 rw rootwait";
+		stdout-path = "serial0:115200n8";
+	};
+
+	leds {
+		compatible = "gpio-leds";
+		led0 {
+			label = "led0:green";
+			gpios = <&gpio0 0 GPIO_ACTIVE_HIGH>;
+			linux,default-trigger = "heartbeat";
+		};
+	};
+};
+
+&gem0 {
+	status = "okay";
+	phy-mode = "rgmii-id";
+	phy-handle = <&phy0>;
+
+	phy0: phy@0 {
+		reg = <0>;
+		compatible = "ethernet-phy-ieee802.3-c22";
+	};
+};
+
+&sdhci0 {
+	status = "okay";
+	xlnx,has-cd = <0>;
+	xlnx,has-power = <0>;
+	xlnx,has-wp = <0>;
+};
+
+&usb0 {
+	xlnx,phy-reset-gpio = <&gpio0 46 GPIO_ACTIVE_LOW>;
+	/* ADI linux 6.12 chipidea/core.c calls devm_gpiod_get_optional(..., "xlnx,phy-reset-gpio", ...) */
+	xlnx,phy-reset-gpio-gpios = <&gpio0 46 GPIO_ACTIVE_LOW>;
+	dr_mode = "otg";
+	status = "okay";
+};
+
+/* W25Q128 = 16 MiB SPI NOR flash (adjust partition@qspi-linux from 30M to 14M) */
+&primary_flash {
+	partition@qspi-linux {
+		reg = <0x200000 0xE00000>; /* 14M */
+	};
+};
+
+/* AXI DMACs are clocked from FCLK_CLK0 (100 MHz, clkc 15) in system_bd.tcl */
+&rx_dma {
+	clocks = <&clkc 15>;
+};
+
+&tx_dma {
+	clocks = <&clkc 15>;
+};
+
+&fpga_axi {
+	/delete-node/ mwipcore@43c00000;
+};
+
+&adc0_ad9364 {
+	compatible = "adi,ad9361";
+
+	/delete-property/ adi,full-port-enable;
+	/delete-property/ adi,digital-interface-tune-fir-disable;
+	/delete-property/ adi,swap-ports-enable;
+
+	adi,lvds-mode-enable;
+	adi,lvds-bias-mV = <150>;
+	adi,lvds-rx-onchip-termination-enable;
+	adi,rx-data-delay = <4>;
+	adi,tx-fb-clock-delay = <7>;
+	adi,tx-data-delay = <9>;
+	adi,2rx-2tx-mode-enable;
+
+	en_agc-gpios = <&gpio0 66 GPIO_ACTIVE_HIGH>;
+	reset-gpios = <&gpio0 67 GPIO_ACTIVE_HIGH>;
+};
+
+&cf_ad9364_adc_core_0 {
+	/* Disable Pluto channel-0-only FIR advertisement for symmetric 2R2T */
+	/delete-property/ adi,axi-decimation-core-available;
+};
+
+&cf_ad9364_dac_core_0 {
+	compatible = "adi,axi-ad9361-dds-6.00.a";
+	/* Disable Pluto channel-0-only FIR advertisement for symmetric 2R2T */
+	/delete-property/ adi,axi-interpolation-core-available;
+};

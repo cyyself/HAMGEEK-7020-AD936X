@@ -1,0 +1,19 @@
+# Build & image artifacts
+build/
+rootfs/
+output/
+
+# Vivado generated files in board/hdl/
+board/hdl/**/pluto_7020.*/
+board/hdl/**/*.log
+board/hdl/**/*.jou
+board/hdl/**/*.str
+board/hdl/**/*.xpr
+board/hdl/**/.Xil/
+board/hdl/**/mem_init_sys.txt
+board/hdl/**/vivado*.log
+board/hdl/**/vivado*.jou
+board/hdl/**/vivado_featurestore.json
+
+# Local review notes
+REVIEW_ASTRA*.md
