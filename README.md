@@ -6,7 +6,7 @@ A clean, reproducible, 100%-from-source firmware, FPGA, kernel, and Debian `armh
 | :--- | :--- | :--- | :--- |
 | **FPGA HDL** | `hdl/` (`analogdevicesinc/hdl`) | `hdl_2026_r1` | Pluto-based 2R2T LVDS, built out-of-tree in Vivado 2026.2 |
 | **Bootloader (SPL + U-Boot)** | `u-boot/` (`Xilinx/u-boot-xlnx`) | `xlnx_rebase_v2026.01` | Open-source GPL SPL (`BOOT.BIN`) + single-board FIT (`u-boot.img`) |
-| **Linux Kernel** | `linux/` (`analogdevicesinc/linux`) | `2026_R1` (**6.12.0**) | AD9361/AXI IIO, Zynq FPGA Manager, DT Overlays, ULPI USB, `systemd` |
+| **Linux Kernel** | `linux/` (`cyyself/linux`) | `ADI_6.12.y` (**6.12.123**) | ADI `2026_R1` + `linux-stable` `6.12.123`, AD9361/AXI IIO, Zynq FPGA Manager, DT Overlays, ULPI USB, `systemd` |
 | **Userspace** | Debian 13 (Trixie) `armhf` | `trixie` | `mmdebstrap` with `systemd`, `ssh`, `iiod`, `libiio-utils`, `python3-libiio` |
 
 ---
@@ -29,7 +29,7 @@ A clean, reproducible, 100%-from-source firmware, FPGA, kernel, and Debian `armh
 ```text
 .
 ├── hdl/                        # Submodule: analogdevicesinc/hdl (hdl_2026_r1, unmodified)
-├── linux/                      # Submodule: analogdevicesinc/linux (2026_R1, unmodified)
+├── linux/                      # Submodule: cyyself/linux (ADI_6.12.y, 6.12.123)
 ├── u-boot/                     # Submodule: Xilinx/u-boot-xlnx (xlnx_rebase_v2026.01, unmodified)
 ├── board/
 │   ├── hdl/pluto-7020/         # Out-of-tree Pluto-7020 Vivado project (system_bd.tcl, XDC, top)

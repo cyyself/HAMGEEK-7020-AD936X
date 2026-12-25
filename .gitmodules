@@ -4,8 +4,8 @@
 	branch = hdl_2026_r1
 [submodule "linux"]
 	path = linux
-	url = https://github.com/analogdevicesinc/linux.git
-	branch = 2026_R1
+	url = https://github.com/cyyself/linux.git
+	branch = ADI_6.12.y
 [submodule "u-boot"]
 	path = u-boot
 	url = https://github.com/Xilinx/u-boot-xlnx.git
