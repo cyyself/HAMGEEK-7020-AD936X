@@ -109,19 +109,35 @@ build/linux/scripts/dtc/dtc -@ -I dts -O dtb -o build/linux/devicetree.dtb build
    ```bash
    sudo dd if=output/zynq7020-sdr-debian-trixie-6.12.img of=/dev/sdX bs=4M status=progress conv=fsync
    ```
-2. **Set the board boot switch to SD boot**, connect UART (`115200 8N1`) and Ethernet, and power on.
+2. **Set the board boot switch to SD boot**, connect a **5V ≥ 2A** power supply, UART (`115200 8N1`), and Ethernet, then power on.
 3. **Login & Networking**:
    - **Login**: `root` / `analog` (both serial `ttyPS0` and SSH enabled; unique SSH host keys are generated automatically on first boot via `ssh-host-keygen.service`).
-   - **Ethernet**: DHCP enabled + static fallback `192.168.1.10/24` + mDNS (`zynq7020-sdr.local`).
-4. **Expand Btrfs root filesystem** to fill your SD card:
-   ```bash
-   # Resize partition 2 with fdisk/parted, then:
-   btrfs filesystem resize max /
-   ```
-5. **Quick On-Board Verification**:
+   - **Ethernet**: DHCP by default (with DHCP DNS via `systemd-resolved`, NTP via `systemd-timesyncd`, persistent MAC via `10-eth0.link`, and mDNS `zynq7020-sdr.local`). If no DHCP lease is obtained after 15s, `eth-fallback-ip.service` assigns fallback `192.168.1.10/24`.
+4. **Root Filesystem Auto-Expand**:
+   - On first boot, `resize-rootfs.service` automatically expands `/dev/mmcblk0p2` and runs `btrfs filesystem resize max /` online to fill your SD card.
+5. **USB OTG / Host Mode** (e.g., for attaching an RTL-SDR or USB drive):
+   - By default, `usb0` boots in `dr_mode = "otg"` (starts in `gadget` mode unless the OTG ID pin is grounded, so `lsusb` will be empty until switched).
+   - Switch to **USB Host mode** at runtime:
+     ```bash
+     echo host > /sys/bus/platform/devices/ci_hdrc.0/role
+     lsusb
+     ```
+   - To make **USB Host mode the default on every boot** via `/etc/rc.local`:
+     ```bash
+     cat <<'EOF' > /etc/rc.local
+     #!/bin/sh
+     echo host > /sys/bus/platform/devices/ci_hdrc.0/role
+     exit 0
+     EOF
+     chmod +x /etc/rc.local
+     systemctl enable --now rc-local
+     ```
+   - *(Note: if the plugged-in USB device receives no 5V VBUS power from the board's OTG port, connect it via a powered USB hub.)*
+6. **Quick On-Board Verification**:
    ```bash
    uname -a
    iio_info -u local:
    cat /sys/class/fpga_manager/fpga0/state
    ip -br addr
+   lsusb
    ```
