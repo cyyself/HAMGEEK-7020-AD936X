@@ -22,7 +22,7 @@
 	};
 
 	chosen {
-		bootargs = "console=ttyPS0,115200 earlycon root=/dev/mmcblk0p2 rootfstype=btrfs rootflags=compress=zstd,noatime rw rootwait";
+		bootargs = "console=ttyPS0,115200 earlycon root=/dev/mmcblk0p2 rootfstype=btrfs rootflags=compress=zstd rw rootwait";
 		stdout-path = "serial0:115200n8";
 	};
 

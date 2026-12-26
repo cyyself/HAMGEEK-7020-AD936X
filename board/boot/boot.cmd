@@ -1,5 +1,5 @@
 echo "=== Zynq-7020 AD9361 SDR (100% Source Boot) ==="
-setenv bootargs "console=ttyPS0,115200 earlycon root=/dev/mmcblk0p2 rootfstype=btrfs rootflags=compress=zstd,noatime rw rootwait"
+setenv bootargs "console=ttyPS0,115200 earlycon root=/dev/mmcblk0p2 rootfstype=btrfs rootflags=compress=zstd rw rootwait"
 setenv loadbit_addr 0x01000000
 setenv kernel_addr_r 0x04000000
 setenv fdt_addr_r 0x08000000

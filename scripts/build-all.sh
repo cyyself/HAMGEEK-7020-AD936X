@@ -9,7 +9,7 @@ VIVADO_BIN="${VIVADO_BIN:-/eda/Xilinx/2026.2/Vivado/bin}"
 BOOTGEN="${BOOTGEN:-/eda/Xilinx/2025.2/Vivado/bin/bootgen}"
 CROSS_COMPILE="${CROSS_COMPILE:-arm-linux-gnueabihf-}"
 DEBIAN_SUITE="${DEBIAN_SUITE:-trixie}"
-DEBIAN_MIRROR="${DEBIAN_MIRROR:-https://deb.debian.org/debian}"
+DEBIAN_MIRROR="${DEBIAN_MIRROR:-http://deb.debian.org/debian}"
 IMG_SIZE_MB="${IMG_SIZE_MB:-1024}"
 BOOT_PART_MB="${BOOT_PART_MB:-128}"
 JOBS="${JOBS:-$(nproc)}"
@@ -168,7 +168,69 @@ build_linux() {
         --enable CONFIG_IIO_BUFFER_DMAENGINE \
         --enable CONFIG_UIO \
         --enable CONFIG_UIO_PDRV_GENIRQ \
-        --enable CONFIG_UIO_DMEM_GENIRQ
+        --enable CONFIG_UIO_DMEM_GENIRQ \
+        --enable CONFIG_PRINTK_TIME \
+        --enable CONFIG_IKCONFIG \
+        --enable CONFIG_IKCONFIG_PROC \
+        --enable CONFIG_MAGIC_SYSRQ \
+        --enable CONFIG_EXPERT \
+        --enable CONFIG_PREEMPT \
+        --disable CONFIG_HZ_100 \
+        --enable CONFIG_HZ_1000 \
+        --disable CONFIG_HZ_PERIODIC \
+        --enable CONFIG_NO_HZ_FULL \
+        --enable CONFIG_HIGH_RES_TIMERS \
+        --enable CONFIG_IRQ_FORCED_THREADING \
+        --enable CONFIG_RCU_BOOST \
+        --enable CONFIG_RCU_NOCB_CPU \
+        --enable CONFIG_IRQ_TIME_ACCOUNTING \
+        --enable CONFIG_SCHED_HRTICK \
+        --disable CONFIG_RT_GROUP_SCHED \
+        --enable CONFIG_CPU_FREQ_DEFAULT_GOV_PERFORMANCE \
+        --enable CONFIG_NAMESPACES \
+        --enable CONFIG_UTS_NS \
+        --enable CONFIG_IPC_NS \
+        --enable CONFIG_USER_NS \
+        --enable CONFIG_PID_NS \
+        --enable CONFIG_NET_NS \
+        --enable CONFIG_SECCOMP \
+        --enable CONFIG_SECCOMP_FILTER \
+        --enable CONFIG_TMPFS_XATTR \
+        --module CONFIG_OVERLAY_FS \
+        --module CONFIG_SQUASHFS \
+        --module CONFIG_FUSE_FS \
+        --module CONFIG_EXFAT_FS \
+        --module CONFIG_ZSMALLOC \
+        --module CONFIG_ZRAM \
+        --enable CONFIG_NETFILTER \
+        --module CONFIG_NF_CONNTRACK \
+        --module CONFIG_NF_TABLES \
+        --enable CONFIG_NF_TABLES_INET \
+        --enable CONFIG_NF_TABLES_IPV4 \
+        --enable CONFIG_NF_TABLES_IPV6 \
+        --module CONFIG_NFT_CT \
+        --module CONFIG_NFT_NAT \
+        --module CONFIG_NFT_MASQ \
+        --module CONFIG_WIREGUARD \
+        --module CONFIG_TUN \
+        --module CONFIG_BRIDGE \
+        --module CONFIG_VLAN_8021Q \
+        --module CONFIG_TCP_CONG_BBR \
+        --module CONFIG_USB_ACM \
+        --enable CONFIG_USB_ANNOUNCE_NEW_DEVICES \
+        --module CONFIG_MEDIA_SUPPORT \
+        --enable CONFIG_MEDIA_SDR_SUPPORT \
+        --enable CONFIG_MEDIA_USB_SUPPORT \
+        --enable CONFIG_MEDIA_DIGITAL_TV_SUPPORT \
+        --module CONFIG_DVB_USB_V2 \
+        --module CONFIG_DVB_USB_RTL28XXU \
+        --module CONFIG_DVB_RTL2832 \
+        --module CONFIG_DVB_RTL2832_SDR \
+        --module CONFIG_MEDIA_TUNER_R820T \
+        --module CONFIG_MEDIA_TUNER_E4000 \
+        --module CONFIG_MEDIA_TUNER_FC0012 \
+        --module CONFIG_MEDIA_TUNER_FC0013 \
+        --module CONFIG_MEDIA_TUNER_FC2580
     make -C "$ROOT_DIR/linux" O="$BUILD_LINUX" olddefconfig
     make -C "$ROOT_DIR/linux" O="$BUILD_LINUX" -j"$JOBS" UIMAGE_LOADADDR=0x8000 uImage modules
 
@@ -190,7 +252,7 @@ build_rootfs() {
     echo "=== [4/5] Building Debian ${DEBIAN_SUITE} armhf rootfs ==="
     sudo rm -rf "$ROOTFS"
     sudo mmdebstrap --arch=armhf --variant=minbase \
-        --include="systemd,systemd-sysv,udev,kmod,openssh-server,iproute2,iputils-ping,net-tools,dhcpcd-base,sudo,nano,vim-tiny,ca-certificates,curl,usbutils,i2c-tools,ethtool,locales,libiio-utils,iiod,python3-libiio,device-tree-compiler,e2fsprogs,dosfstools,btrfs-progs,avahi-daemon,gpiod,python3-numpy,soapysdr-tools,soapyremote-server,iperf3" \
+        --include="systemd,systemd-sysv,systemd-timesyncd,systemd-resolved,udev,kmod,openssh-server,iproute2,iputils-ping,net-tools,dhcpcd-base,sudo,nano,vim-tiny,ca-certificates,curl,usbutils,i2c-tools,ethtool,locales,libiio-utils,iiod,python3-libiio,device-tree-compiler,fdisk,e2fsprogs,dosfstools,btrfs-progs,avahi-daemon,gpiod,python3-numpy,soapysdr-tools,soapyremote-server,iperf3" \
         "$DEBIAN_SUITE" "$ROOTFS" "$DEBIAN_MIRROR"
 
     # Install kernel modules
@@ -211,10 +273,8 @@ EOF
 /dev/mmcblk0p2  /      btrfs  defaults,noatime,compress=zstd  0  0
 /dev/mmcblk0p1  /boot  vfat   defaults                        0  2
 EOF
-    sudo tee "$ROOTFS/etc/resolv.conf" >/dev/null <<'EOF'
-nameserver 1.1.1.1
-nameserver 8.8.8.8
-EOF
+    # Use DHCP-provided DNS via systemd-resolved
+    sudo ln -sf /run/systemd/resolve/stub-resolv.conf "$ROOTFS/etc/resolv.conf"
 
     # Credentials & first-boot SSH host key generation
     echo "root:analog" | sudo chroot "$ROOTFS" chpasswd
@@ -237,20 +297,59 @@ ExecStart=/usr/bin/ssh-keygen -A
 WantedBy=multi-user.target
 EOF
 
-    # Network (DHCP + fallback static 192.168.1.10/24)
+    # Ensure unique /etc/machine-id is generated on first boot (gives each board a unique persistent MAC)
+    sudo truncate -s 0 "$ROOTFS/etc/machine-id"
+
+    # Persistent deterministic MAC for Zynq GEM (no EEPROM) via systemd-udevd
     sudo mkdir -p "$ROOTFS/etc/systemd/network"
+    sudo tee "$ROOTFS/etc/systemd/network/10-eth0.link" >/dev/null <<'EOF'
+[Match]
+OriginalName=eth0
+
+[Link]
+MACAddressPolicy=persistent
+EOF
+
+    # Network: DHCP by default; add 192.168.1.10/24 ONLY if DHCP fails (no global IPv4)
     sudo tee "$ROOTFS/etc/systemd/network/20-wired.network" >/dev/null <<'EOF'
 [Match]
 Name=eth* end*
 
 [Network]
 DHCP=yes
-Address=192.168.1.10/24
-LinkLocalAddressing=yes
+LinkLocalAddressing=fallback
+EOF
+
+    sudo tee "$ROOTFS/etc/systemd/system/eth-fallback-ip.service" >/dev/null <<'EOF'
+[Unit]
+Description=Assign fallback 192.168.1.10/24 only when DHCP fails
+After=systemd-networkd.service
+Wants=systemd-networkd.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'for i in $(seq 1 15); do ip -4 -o addr show dev eth0 scope global | grep -q "inet " && exit 0; sleep 1; done; ip addr add 192.168.1.10/24 dev eth0 2>/dev/null || true'
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+    sudo tee "$ROOTFS/etc/systemd/system/resize-rootfs.service" >/dev/null <<'EOF'
+[Unit]
+Description=Expand Btrfs root partition and filesystem to full SD card size on first boot
+After=local-fs.target
+ConditionPathExists=!/var/lib/rootfs-expanded
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'echo ", +" | /usr/sbin/sfdisk -N 2 --no-reread --force /dev/mmcblk0 && /usr/bin/partx -u /dev/mmcblk0 && /usr/bin/btrfs filesystem resize max / && touch /var/lib/rootfs-expanded'
+
+[Install]
+WantedBy=multi-user.target
 EOF
 
     sudo chroot "$ROOTFS" systemctl enable \
-        systemd-networkd ssh ssh-host-keygen.service iiod avahi-daemon serial-getty@ttyPS0.service
+        systemd-networkd systemd-resolved systemd-timesyncd ssh ssh-host-keygen.service eth-fallback-ip.service resize-rootfs.service iiod avahi-daemon serial-getty@ttyPS0.service
 
     # Copy FPGA bitstream firmware
     sudo mkdir -p "$ROOTFS/lib/firmware" "$ROOTFS/boot"
